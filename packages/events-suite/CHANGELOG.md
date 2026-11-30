@@ -1,5 +1,14 @@
 # @semics-tech/emdash-events-suite
 
+## 1.0.0-rc.41
+
+### Patch Changes
+
+- c5385e7: Test Turnstile on the setup pages (`/_events/setup`, `/_vouchers/setup`): renders the widget with the saved site key and verifies its token with the saved secret, so a site key and secret from different widgets are caught. It runs when the page opens and says in plain words what is wrong, including an admin hostname missing from the widget's allowed hostnames (T188, from lmsc-site).
+- Updated dependencies [c5385e7]
+  - @semics-tech/emdash-events@1.0.0-rc.41
+  - @semics-tech/emdash-esign@1.0.0-rc.41
+
 ## 1.0.0-rc.40
 
 ### Patch Changes
