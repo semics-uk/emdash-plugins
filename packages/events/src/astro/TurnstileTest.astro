@@ -1,0 +1,100 @@
+---
+// i18n-ignore-file: administrators only, in English like the setup pages it sits on (T188).
+// "Test Turnstile": renders the widget with the saved site key and posts its token back to the page it sits on,
+// which verifies it with the saved secret (`lib/turnstile-test.ts`). It runs by itself when the page opens, so
+// opening the setup page after saving the keys is the test. Used by `/_events/setup` and `/_vouchers/setup`.
+interface Props {
+	/** The saved site key (public). Without one the section only says to add the keys. */
+	siteKey: string | null;
+}
+const { siteKey } = Astro.props;
+---
+<section id="turnstile" class="semics-turnstile-test" data-testid="turnstile-test" data-sitekey={siteKey ?? undefined}>
+	<h2>Test Turnstile</h2>
+	{siteKey ? (
+		<>
+			<p>
+				Checks that the saved site key and secret key come from the same Turnstile widget, by getting a real token
+				from the site key and verifying it with the secret.
+			</p>
+			<div class="semics-turnstile-test-widget"></div>
+			<p role="status" aria-live="polite" data-testid="turnstile-test-result" data-state="running">Running the test…</p>
+			<button type="button" data-testid="turnstile-test-run" disabled>Test Turnstile</button>
+		</>
+	) : (
+		<p data-testid="turnstile-test-result" data-state="unset">No Turnstile site key is saved, so there is nothing to test.</p>
+	)}
+</section>
+{siteKey && (
+	<script is:inline>
+		(() => {
+			const box = document.querySelector('[data-testid="turnstile-test"]');
+			if (!box) return;
+			const out = box.querySelector('[data-testid="turnstile-test-result"]');
+			const button = box.querySelector('[data-testid="turnstile-test-run"]');
+			const slot = box.querySelector(".semics-turnstile-test-widget");
+			let widget = null;
+			const say = (text, state) => {
+				out.textContent = text;
+				out.dataset.state = state;
+				button.disabled = state === "running";
+			};
+			// The widget's own error codes (developers.cloudflare.com/turnstile/troubleshooting/client-side-errors).
+			const widgetError = (code) => {
+				const c = String(code);
+				if (c.startsWith("1102"))
+					return `This site's address, ${location.hostname}, is not in the widget's allowed hostnames. In Cloudflare, open the widget's settings, add ${location.hostname} under Hostname Management, save, then test again.`;
+				if (c.startsWith("1101") || c === "400020")
+					return "Cloudflare does not recognise the saved site key. Copy it again from the widget in Cloudflare, save, then test again.";
+				if (c.startsWith("1105")) return "This browser is too old for Turnstile. Test from an up-to-date browser.";
+				return `The Turnstile widget failed (error ${c}). Reload the page and test again.`;
+			};
+			const send = async (token) => {
+				const res = await fetch(location.pathname, {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ turnstileTest: token }),
+					credentials: "same-origin",
+				}).catch(() => null);
+				const body = res ? await res.json().catch(() => null) : null;
+				if (!body || typeof body.message !== "string") {
+					say("The test could not reach the site. Reload the page and test again.", "error");
+					return;
+				}
+				say(body.message, body.state);
+			};
+			const run = () => {
+				const turnstile = window.turnstile;
+				if (!turnstile) {
+					say("The Turnstile script did not load from challenges.cloudflare.com. Check for a content blocker, then reload.", "error");
+					return;
+				}
+				say("Running the test…", "running");
+				if (widget !== null) turnstile.remove(widget);
+				widget = turnstile.render(slot, {
+					sitekey: box.dataset.sitekey,
+					action: "setup-test",
+					callback: send,
+					"error-callback": (code) => {
+						say(widgetError(code), "widget");
+						return true;
+					},
+					"expired-callback": () => say("The test token expired before it was checked. Test again.", "retry"),
+				});
+			};
+			button.addEventListener("click", run);
+			window.semicsTurnstileTest = run;
+			// The script failed to load at all (blocked or offline): say so instead of "Running" for ever.
+			setTimeout(() => {
+				if (!window.turnstile && out.dataset.state === "running") run();
+			}, 10000);
+		})();
+	</script>
+	<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=semicsTurnstileTest" async defer></script>
+)}
+<style>
+	.semics-turnstile-test{margin:1.5rem 0;padding-top:1rem;border-top:1px solid #e3e3db}
+	.semics-turnstile-test [data-state="match"]{color:#1d6b3a}
+	.semics-turnstile-test [data-state="mismatch"],.semics-turnstile-test [data-state="widget"],.semics-turnstile-test [data-state="error"],.semics-turnstile-test [data-state="unset"]{color:#a03c2d}
+	.semics-turnstile-test-widget{margin:.75rem 0}
+</style>

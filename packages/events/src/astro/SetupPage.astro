@@ -11,7 +11,16 @@ import { getPluginSetting } from "emdash";
 import { GET as readSettings } from "emdash/internal/routes/api/admin/plugins/_id_/settings";
 import { GET as readSchema } from "emdash/internal/routes/api/schema/index";
 
+import { crossSiteResponse, isCrossSiteRequest } from "./lib/checkout-form";
 import { type SetupView, setupCheck } from "./lib/setup";
+import {
+	isTurnstileTestRequest,
+	readTestToken,
+	savedSiteKey,
+	turnstileTest,
+	turnstileTestResponse,
+} from "./lib/turnstile-test";
+import TurnstileTest from "./TurnstileTest.astro";
 
 export const prerender = false;
 
@@ -20,20 +29,40 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
 
 const hostUrl = (path: string) => new URL(path, Astro.url);
 const settingsPath = `/_emdash/api/admin/plugins/${encodeURIComponent(pluginId)}/settings`;
+const readCoreSettings = () =>
+	readSettings({
+		params: { id: pluginId },
+		locals: Astro.locals,
+		request: new Request(hostUrl(settingsPath)),
+	} as never) as Promise<Response>;
+
+// T188: the Test Turnstile widget posts its token here; it is verified with the saved secret, as this administrator.
+if (isCrossSiteRequest(Astro.request, Astro.url)) return crossSiteResponse();
+if (isTurnstileTestRequest(Astro.request)) {
+	const token = await readTestToken(Astro.request);
+	return turnstileTestResponse(
+		await turnstileTest(
+			{
+				locals: Astro.locals,
+				readSettings: readCoreSettings,
+				readSecret: () => getPluginSetting(pluginId, "turnstileSecretKey"),
+				fetch: (url, init) => fetch(url, init),
+			},
+			token,
+		),
+	);
+}
+
 const view: SetupView = await setupCheck({
 	locals: Astro.locals,
-	readSettings: () =>
-		readSettings({
-			params: { id: pluginId },
-			locals: Astro.locals,
-			request: new Request(hostUrl(settingsPath)),
-		} as never) as Promise<Response>,
+	readSettings: readCoreSettings,
 	readSchema: () =>
 		readSchema({ locals: Astro.locals, request: new Request(hostUrl("/_emdash/api/schema")) } as never) as Promise<Response>,
 	// Decrypted on the server and reduced to readable / unreadable in `lib/setup.ts`; never rendered.
 	readSecret: (key) => getPluginSetting(pluginId, key),
 });
 if (view.state === "forbidden") Astro.response.status = 403;
+const siteKey = view.state === "ok" ? await savedSiteKey(readCoreSettings) : null;
 if (view.state === "error") Astro.response.status = 500;
 const settingsHref = `/_emdash/admin/plugins-manager/${encodeURIComponent(pluginId)}/settings`;
 const signIn = "/_emdash/admin";
@@ -80,6 +109,7 @@ const dir = "ltr";
 							))}
 						</tbody>
 					</table>
+					<TurnstileTest siteKey={siteKey} />
 				</>
 			)}
 			<p><a href={settingsHref}>Open plugin settings</a></p>
