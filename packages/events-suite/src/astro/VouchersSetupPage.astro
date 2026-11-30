@@ -4,6 +4,15 @@
 // `plugins:manage`). The logic is in `lib/vouchers-setup.ts`; this page renders the list and posts the choice.
 import * as config from "virtual:semics-events-suite/config";
 import { crossSiteResponse, isCrossSiteRequest } from "@semics-tech/emdash-events/astro/lib/checkout-form";
+import {
+	isTurnstileTestRequest,
+	readTestToken,
+	savedSiteKey,
+	turnstileTest,
+	turnstileTestResponse,
+} from "@semics-tech/emdash-events/astro/lib/turnstile-test";
+import TurnstileTest from "@semics-tech/emdash-events/astro/TurnstileTest.astro";
+import { getPluginSetting } from "emdash";
 import { GET as readSettings, PUT as writeSettings } from "emdash/internal/routes/api/admin/plugins/_id_/settings";
 
 import { formatMinor } from "./lib/buy";
@@ -39,6 +48,23 @@ const ctx: SetupContext = {
 
 if (isCrossSiteRequest(Astro.request, Astro.url)) return crossSiteResponse();
 
+// T188: the Test Turnstile widget posts its token here; it is verified with Vouchers' saved secret, as this administrator.
+const readVouchersSettings = () => ctx.settings.read(vouchersPluginId);
+if (isTurnstileTestRequest(Astro.request)) {
+	const token = await readTestToken(Astro.request);
+	return turnstileTestResponse(
+		await turnstileTest(
+			{
+				locals: Astro.locals,
+				readSettings: readVouchersSettings,
+				readSecret: () => getPluginSetting(vouchersPluginId, "turnstileSecretKey"),
+				fetch: (url, init) => fetch(url, init),
+			},
+			token,
+		),
+	);
+}
+
 if (Astro.request.method === "POST") {
 	const form = await Astro.request.formData().catch(() => new FormData());
 	const chosen = form.getAll("activity").filter((v): v is string => typeof v === "string");
@@ -52,6 +78,7 @@ const choices = view.choices ?? [];
 const kept = view.kept ?? [];
 const currency = view.currency ?? "GBP";
 if (view.state === "forbidden") Astro.response.status = 403;
+const siteKey = view.state === "forbidden" ? null : await savedSiteKey(readVouchersSettings);
 const result = Astro.url.searchParams.get("result");
 const count = /^\d{1,3}$/.test(Astro.url.searchParams.get("count") ?? "") ? Number(Astro.url.searchParams.get("count")) : -1;
 ---
@@ -105,6 +132,7 @@ const count = /^\d{1,3}$/.test(Astro.url.searchParams.get("count") ?? "") ? Numb
 					<button type="submit">Save with Events' prices</button>
 				</form>
 			)}
+			{view.state !== "forbidden" && <TurnstileTest siteKey={siteKey} />}
 			<p>
 				Redeeming vouchers in bookings needs Events paired with Vouchers.{" "}
 				<a href="/_events/pair#vouchers">Pair them in one click</a> (no string to copy).
