@@ -90,7 +90,8 @@ into each.
    *Stripe secret key*. Vouchers can then do less than Events' key can.
 3. **One webhook endpoint for the site**: `https://<your site>/_semics/stripe`, with the events
    `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded` and
-   `checkout.session.async_payment_failed` (plus any Events Pro already asks for). Copy its signing secret
+   `checkout.session.async_payment_failed`, and `refund.created`, `refund.updated` and `refund.failed` so a voucher
+   refund shows its real outcome (plus any Events Pro already asks for). Copy its signing secret
    (`whsec_…`) into **both** Events' and Vouchers' *Stripe webhook signing secret*. The endpoint reads each
    session's `metadata.plugin` and passes the delivery to that plugin, which checks the signature itself. A site
    already pointing Stripe at Events' own webhook can keep it for bookings, but vouchers are only issued through
@@ -147,4 +148,6 @@ Vouchers' reports (outstanding liability, movements by month) keep **money** and
 **do not calculate VAT**. In the UK a money voucher is usually a *multi-purpose voucher* (VAT due when it is
 spent) and an activity voucher usually a *single-purpose voucher* (VAT due when it is sold), but that depends on
 the facts: confirm the treatment with your accountant before launch. This is not tax advice. Expired balances
-show as breakage; refunds of a purchase are made in the Stripe dashboard after staff void an unused voucher.
+show as breakage; an Administrator
+refunds a purchase from the voucher's own page, which voids it. A refund made in the Stripe dashboard does not void
+the voucher.
