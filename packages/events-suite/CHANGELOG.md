@@ -1,5 +1,13 @@
 # @semics-tech/emdash-events-suite
 
+## 1.0.0-rc.42
+
+### Patch Changes
+
+- 2d28eb7: Lockstep with Pro 1.0.0-rc.42 (Vouchers: a refund needs a separate confirmation and shows its real outcome).
+- @semics-tech/emdash-esign@1.0.0-rc.42
+  - @semics-tech/emdash-events@1.0.0-rc.42
+
 ## 1.0.0-rc.41
 
 ### Patch Changes
