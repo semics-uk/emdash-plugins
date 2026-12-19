@@ -38,6 +38,12 @@ export interface EventsSuiteOptions {
 	 * `/_vouchers/thanks` and `/_vouchers/setup` (activity vouchers picked from Events, at Events' prices).
 	 */
 	vouchers?: SuiteCore | VouchersOptions;
+	/**
+	 * Club memberships (T189): the Memberships Pro core (its descriptor, or `{ pluginId }`). Optional. With it the
+	 * site's Stripe endpoint `/_semics/stripe` also hands Memberships the sessions it tagged `memberships`. The site's
+	 * own page calls its public routes (`public/options`, `public/apply`, `public/application`).
+	 */
+	memberships?: SuiteCore;
 }
 
 /** The slice of Astro's integration API the injected pages need (no `astro` dependency). */
@@ -59,7 +65,7 @@ export interface EventsSuite {
 	/** Spread into Astro's `integrations`: both products' pages and the suite's waiver page. */
 	integrations: SuiteAstroIntegration[];
 	/** The id each core runs under on this site (`vouchers` only when configured). */
-	pluginIds: { events: string; esign: string; vouchers?: string };
+	pluginIds: { events: string; esign: string; vouchers?: string; memberships?: string };
 }
 
 /** A plugin id is a route segment (`/_emdash/api/plugins/<id>/…`): a slug or a registry `r_…` id. */
@@ -101,7 +107,7 @@ const VOUCHER_MODULE = "@semics-tech/emdash-events-suite/astro/lib/voucher";
  * through a virtual module, the id of each core. `eventsSuite()` adds it for you.
  */
 export function suiteIntegration(
-	ids: { eventsPluginId: string; esignPluginId: string; vouchersPluginId?: string },
+	ids: { eventsPluginId: string; esignPluginId: string; vouchersPluginId?: string; membershipsPluginId?: string },
 	page: PageOptions = {},
 	voucherBook?: { listPath: string },
 ): SuiteAstroIntegration {
@@ -111,6 +117,9 @@ export function suiteIntegration(
 		`export const page = ${JSON.stringify(page)};`,
 		...(ids.vouchersPluginId ? [`export const vouchersPluginId = ${JSON.stringify(ids.vouchersPluginId)};`] : []),
 		...(ids.vouchersPluginId && voucherBook ? [`export const voucherBook = ${JSON.stringify(voucherBook)};`] : []),
+		...(ids.membershipsPluginId
+			? [`export const membershipsPluginId = ${JSON.stringify(ids.membershipsPluginId)};`]
+			: []),
 	].join("\n");
 	return {
 		name: "semics-events-suite",
@@ -131,12 +140,14 @@ export function suiteIntegration(
 					entrypoint: "@semics-tech/emdash-events-suite/astro/PairPage.astro",
 					prerender: false,
 				});
-				if (ids.vouchersPluginId) {
+				if (ids.vouchersPluginId || ids.membershipsPluginId) {
 					injectRoute({
 						pattern: STRIPE_ROUTE,
 						entrypoint: "@semics-tech/emdash-events-suite/astro/stripe-endpoint",
 						prerender: false,
 					});
+				}
+				if (ids.vouchersPluginId) {
 					// T168: buying (<BuyVoucher> posts here), the voucher page, Stripe's return page, activity setup.
 					for (const [pattern, entry] of VOUCHER_PAGES) {
 						injectRoute({ pattern, entrypoint: `@semics-tech/emdash-events-suite/astro/${entry}`, prerender: false });
@@ -188,9 +199,13 @@ export function eventsSuite(options: EventsSuiteOptions = {}): EventsSuite {
 	const vouchersCore = wrapped ? wrapped.core : (options.vouchers as SuiteCore | undefined);
 	const vouchers = vouchersCore ? resolveCore(vouchersCore) : undefined;
 	const voucherBook = voucherBookOf(wrapped?.book);
-	const voucherIds = vouchers ? { vouchersPluginId: vouchers.id } : {};
+	const memberships = options.memberships ? resolveCore(options.memberships) : undefined;
+	const voucherIds = {
+		...(vouchers ? { vouchersPluginId: vouchers.id } : {}),
+		...(memberships ? { membershipsPluginId: memberships.id } : {}),
+	};
 	return {
-		sandboxed: [events.descriptor, esign.descriptor, vouchers?.descriptor].filter(
+		sandboxed: [events.descriptor, esign.descriptor, vouchers?.descriptor, memberships?.descriptor].filter(
 			(d): d is PluginDescriptor => d !== undefined,
 		),
 		plugins: [eventsUi(), esignUi()],
@@ -217,7 +232,12 @@ export function eventsSuite(options: EventsSuiteOptions = {}): EventsSuite {
 				voucherBook,
 			),
 		],
-		pluginIds: { events: events.id, esign: esign.id, ...(vouchers ? { vouchers: vouchers.id } : {}) },
+		pluginIds: {
+			events: events.id,
+			esign: esign.id,
+			...(vouchers ? { vouchers: vouchers.id } : {}),
+			...(memberships ? { memberships: memberships.id } : {}),
+		},
 	};
 }
 

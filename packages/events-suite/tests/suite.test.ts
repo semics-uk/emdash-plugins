@@ -171,6 +171,32 @@ describe("T166 R16 eventsSuite({ vouchers })", () => {
 	});
 });
 
+// T189: Memberships is an optional core too; it needs the site's Stripe endpoint and nothing else from the suite.
+describe("T189 eventsSuite({ memberships })", () => {
+	it("loads the core, gives the Stripe endpoint its id, and injects no voucher pages", () => {
+		const memberships = {
+			...eventsCore,
+			id: "semics-memberships",
+			entrypoint: "@semics-tech/emdash-memberships-pro/sandbox",
+		};
+		const suite = eventsSuite({ memberships });
+		expect(suite.sandboxed).toEqual([eventsCore, esignCore, memberships]);
+		expect(suite.pluginIds).toEqual({ events: eventsCore.id, esign: esignCore.id, memberships: "semics-memberships" });
+		const wired = wiring(suite);
+		const patterns = wired.routes.map((r) => r.pattern);
+		expect(patterns).toContain("/_semics/stripe");
+		expect(patterns).not.toContain("/_vouchers/buy");
+		expect(wired.suite).toMatchObject({ membershipsPluginId: "semics-memberships" });
+		expect(wired.suite).not.toHaveProperty("vouchersPluginId");
+	});
+
+	it("with Vouchers as well, the Stripe endpoint is injected once", () => {
+		const wired = wiring(eventsSuite({ vouchers: { pluginId: "r_v" }, memberships: { pluginId: "r_m" } }));
+		expect(wired.routes.filter((r) => r.pattern === "/_semics/stripe")).toHaveLength(1);
+		expect(wired.suite).toMatchObject({ vouchersPluginId: "r_v", membershipsPluginId: "r_m" });
+	});
+});
+
 // T168 (T163 §4, §5): with Vouchers the site also gets the buying endpoint, the voucher page, the thank-you page and
 // the activity setup page; <BuyVoucher> is exported for the site's own page. Without Vouchers none of them.
 describe("T168 R16 the voucher pages", () => {
