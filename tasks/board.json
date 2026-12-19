@@ -3116,7 +3116,8 @@
 			],
 			"spec": [],
 			"unblocks": [
-				"T158"
+				"T158",
+				"T186"
 			],
 			"column": "done"
 		},
@@ -3288,7 +3289,8 @@
 			],
 			"unblocks": [
 				"T166",
-				"T167"
+				"T167",
+				"T189"
 			],
 			"column": "done"
 		},
@@ -3311,7 +3313,8 @@
 				"R44"
 			],
 			"unblocks": [
-				"T168"
+				"T168",
+				"T189"
 			],
 			"column": "done"
 		},
@@ -3523,7 +3526,8 @@
 			],
 			"spec": [],
 			"unblocks": [
-				"T180"
+				"T180",
+				"T188"
 			],
 			"column": "done"
 		},
@@ -3626,11 +3630,82 @@
 			"phase": 8,
 			"package": "shared",
 			"edition": "free",
-			"status": "in-progress",
+			"status": "done",
 			"model": "opus-5.5",
 			"size": "M",
 			"depends_on": [
 				"T181"
+			],
+			"spec": [],
+			"unblocks": [
+				"T187"
+			],
+			"column": "done"
+		},
+		"T186": {
+			"file": "T186-local-times.md",
+			"id": "T186",
+			"title": "Emails and event cards show local time without the zone's name",
+			"phase": 8,
+			"package": "events",
+			"edition": "free",
+			"status": "done",
+			"model": "opus-5.5",
+			"size": "S",
+			"depends_on": [
+				"T157"
+			],
+			"spec": [],
+			"unblocks": [],
+			"column": "done"
+		},
+		"T187": {
+			"file": "T187-payment-alerts.md",
+			"id": "T187",
+			"title": "Stuck mail, daily voucher reconciliation and email state on the voucher page (lmsc-site#151)",
+			"phase": 8,
+			"package": "shared",
+			"edition": "free",
+			"status": "done",
+			"model": "opus-5.5",
+			"size": "M",
+			"depends_on": [
+				"T185"
+			],
+			"spec": [],
+			"unblocks": [],
+			"column": "done"
+		},
+		"T188": {
+			"file": "T188-turnstile-test.md",
+			"id": "T188",
+			"title": "Test Turnstile on the setup pages: catch a site key and secret from different widgets (from lmsc-site)",
+			"phase": 8,
+			"package": "events",
+			"edition": "free",
+			"status": "done",
+			"model": "opus-5.5",
+			"size": "S",
+			"depends_on": [
+				"T178"
+			],
+			"spec": [],
+			"unblocks": [],
+			"column": "done"
+		},
+		"T189": {
+			"file": "T189-memberships.md",
+			"id": "T189",
+			"title": "Memberships Pro: club membership applications and renewals paid through Stripe (from lmsc-site #264)",
+			"phase": 8,
+			"package": "memberships-pro, events-suite",
+			"edition": "pro",
+			"status": "in-progress",
+			"model": "opus-5.5",
+			"size": "L",
+			"depends_on": [
+				"T165",
+				"T166"
 			],
 			"spec": [],
 			"unblocks": [],
@@ -3643,7 +3718,7 @@
 		"in-progress": [
 			"T156",
 			"T173",
-			"T185"
+			"T189"
 		],
 		"review": [
 			"T175",
@@ -3809,14 +3884,18 @@
 			"T181",
 			"T182",
 			"T183",
-			"T184"
+			"T184",
+			"T185",
+			"T186",
+			"T187",
+			"T188"
 		],
 		"blocked": [
 			"T111"
 		]
 	},
 	"criticalPath": [
-		"T111"
+		"T189"
 	],
-	"criticalWeight": 2
+	"criticalWeight": 3
 }
