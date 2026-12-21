@@ -24,6 +24,40 @@ gh api repos/bearBoy80/awesome-emdash/contents/PLUGINS.md --jq .content | base64
 
 Downloads: our own LMSC site deploys and every rc release inflate these. Compare only quiet 7-day windows with no release, and subtract known own deploys where possible.
 
+## Week 1: first check (Mon 21 Dec 2026)
+
+Two days after the baseline, so this is a first reading, not a result.
+
+**Numbers**
+
+| Metric                                    | Value                                          | vs baseline                          |
+| ----------------------------------------- | ---------------------------------------------- | ------------------------------------ |
+| npm 14 to 20 Dec (events / esign / suite) | 511 / 555 / 535, with rc.42 on 16 Dec          | 551 / 594 / 574. Both are release weeks |
+| npm events daily, 14 to 20 Dec            | 174, 48, 230, 34, 17, 4, 4                     | falling back to the quiet-day floor  |
+| Stars / forks / watchers                  | 1 / 0 / 0                                      | no change                            |
+| GitHub views, 14 days                     | 11 views, 6 unique                             | 13 / 8                               |
+| Referrers, 14 days                        | none                                           | no change                            |
+| Outside issues / PRs                      | 0 / 0                                          | no change                            |
+| Lists                                     | bearBoy80/awesome-emdash: listed               | no change                            |
+| EmDash plugin registry                    | semics-events and semics-esign, both at rc.42  | first check                          |
+
+The baseline gave 1 watcher. That was GitHub's `watchers_count`, which is really the star count. The true figure was 0.
+
+**Honest read**
+
+- No visits were recorded on 19 or 20 Dec, so the new README hasn't been tested by anyone yet.
+- A web search for an EmDash booking or e-signature plugin returned only WordPress plugins. Nobody owns that search yet, us included.
+
+**Against the plan**
+
+- M1: README, topics and homepage are done. The target (20 unique visitors in 14 days) is at 6.
+- M2: **done early.** Both plugins have release records for the current version, rc.42, under the publisher semics.co.uk. I checked the published records, not how they look in the EmDash admin.
+
+**Next (21 to 27 Dec)**
+
+1. Start the "WordPress events plugin to EmDash" page (M4, brought forward), since that search is open.
+2. Draft the EmDash community post for Oli's yes in the 4 Jan week.
+
 ## Week 0: baseline (Sat 19 Dec 2026)
 
 **Numbers**
@@ -33,7 +67,7 @@ Downloads: our own LMSC site deploys and every rc release inflate these. Compare
 | npm 12 to 18 Dec (events / esign / suite)   | 551 / 594 / 574, with rc.42 on 16 Dec                     |
 | npm events daily, 1 to 18 Dec               | 113, 46, 30, 44, 98, 10, 11, 18, 9, 10, 10, 6, 42, 174, 48, 230, 34, 17 |
 | Quiet 7 days, 6 to 12 Dec (events)          | 74                                                        |
-| Stars / forks / watchers                    | 1 / 0 / 1                                                 |
+| Stars / forks / watchers                    | 1 / 0 / 0                                                 |
 | GitHub views, 14 days                       | 13 views, 8 unique                                        |
 | Referrers, 14 days                          | none                                                      |
 | Clones, 14 days                             | 176, 49 unique                                            |
