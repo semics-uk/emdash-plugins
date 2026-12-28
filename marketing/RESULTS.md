@@ -24,6 +24,36 @@ gh api repos/bearBoy80/awesome-emdash/contents/PLUGINS.md --jq .content | base64
 
 Downloads: our own LMSC site deploys and every rc release inflate these. Compare only quiet 7-day windows with no release, and subtract known own deploys where possible.
 
+## Week 2: Mon 28 Dec 2026
+
+**Numbers**
+
+| Metric                                    | Value                                         | vs week 1                              |
+| ----------------------------------------- | --------------------------------------------- | -------------------------------------- |
+| npm 21 to 27 Dec (events / esign / suite) | 105 / 125 / 97, no release                    | 511 / 555 / 535 (release week)         |
+| npm events daily, 21 to 27 Dec            | 2, 5, 3, 1, 7, 3, 84                          |                                        |
+| Stars / forks / watchers                  | 1 / 0 / 0                                     | no change                              |
+| GitHub views, 14 days                     | 8 views, 7 unique                             | 11 / 6                                 |
+| Referrers, 14 days                        | github.com 1                                  | none before                            |
+| Outside issues / PRs                      | 0 / 0                                         | no change                              |
+| Lists                                     | bearBoy80/awesome-emdash: listed              | no change                              |
+
+**Honest read**
+
+- The quiet days (21 to 25 Dec) are mostly 1 to 8 a day per package, so the real floor is about 20 to 30 a week, well under the 74 I took as the quiet figure at baseline.
+- e-sign and the suite jumped on 26 Dec, and all three on 27 Dec (42 to 84), with no release. I couldn't find a deploy of ours to explain it: LMSC's staging nightly runs every day, not just those two. Treated as automation until it repeats.
+- Visitors read the rc.42 release pages and the docs folder. None arrived from a search.
+
+**Against the plan**
+
+- The "WordPress events plugin to EmDash" page: **not started.** Slipped a week.
+- The community post draft for the 4 Jan week: **not drafted.**
+
+**Next (28 Dec to 3 Jan)**
+
+1. Write the WordPress events plugin to EmDash page.
+2. Draft the community post, so it's ready for Oli's yes in the 4 Jan week.
+
 ## Week 1: first check (Mon 21 Dec 2026)
 
 Two days after the baseline, so this is a first reading, not a result.
