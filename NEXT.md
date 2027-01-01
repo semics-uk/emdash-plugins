@@ -31,7 +31,7 @@ Task detail lives in `tasks/` (start with `tasks/ORCHESTRATOR.md`); this file on
 - Share the slot-picker markup in the suite instead of duplicating it
 
 ## Waiting on Oli
-- Decision: move out of rc to 1.0? Issue #81 has the blockers and exact steps. Recommend: not yet; first the lawyer decision, one staging pass of the untested items and a screen-reader pass
+- 1.0: Oli answered "Go to 1.0" on 2027-01-01 (issue #81; the agent had recommended not yet). Prepared, not published: public PR leaves pre mode (`.changeset/pre.json` mode `exit`) with a major changeset, so the next Version Packages PR is 1.0.0; Pro PR does the same by hand (merge it only after the public 1.0.0 version PR). Steps for Oli are in the PR description. One open question: the lawyer wording (A84) is unreviewed and is shipping as is, and the staging pass (guest invitation to a real inbox, save-card, approval deadline, attendee edit, T153 past a hold) and the screen-reader pass (VoiceOver, NVDA) are not done; agents cannot do them (no staging access, no screen reader)
 - A84 (legal items 8-16 to the lawyer): parked, Oli said "Not now" on 2026-11-19; do not re-ask until Oli raises it
 
 ## Done

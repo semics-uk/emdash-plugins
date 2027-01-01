@@ -118,6 +118,8 @@ check of the release workflows (pinned actions, provenance, the registry gate, n
    opens the version PR or stops after the dry run). Changesets is in `rc` pre mode (CLI 3 layout: `pre.json`
    holds only `mode` and `tag`, and the changesets 1.0.0-rc.0 consumed sit in `.changeset/pre/`), so with nothing
    pending the first publish after the switch is `1.0.0-rc.0` under the `rc` dist-tag.
+   Leaving pre mode (1.0.0, decided 2027-01-01): `changeset pre exit` (sets `mode` to `exit`) plus a major changeset for the three
+   products; the next Version Packages PR is then `1.0.0`, and merging it deletes `pre.json` and publishes under `latest`.
    Set the repository variable `EMDASH_REGISTRY_PUBLISH=true` to switch the registry job on, and pin the
    `emdash-cms/emdash/apps/release-action@main` reference in `emdash-release.yml` to a tag or commit.
 7. Pro: see `.github/workflows/pro-release.yml` in the private Pro repo. It publishes the Pro packages to npm
