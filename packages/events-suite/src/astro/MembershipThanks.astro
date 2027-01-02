@@ -1,0 +1,61 @@
+---
+// Injected at `/_memberships/thanks` by `eventsSuite({ memberships })` (T189): where Stripe Checkout sends the applicant
+// back (`?application=<id>&session_id=<cs_…>`). The webhook confirms the payment; until then this page refreshes itself
+// every 4 s (a meta refresh, no JavaScript) up to MEMBERSHIP_THANKS_TRIES times. Shows no personal data.
+import * as config from "virtual:semics-events-suite/config";
+
+import { loadMembershipThanks } from "./lib/membership";
+
+export const prerender = false;
+
+Astro.response.headers.set("Referrer-Policy", "no-referrer");
+Astro.response.headers.set("Cache-Control", "private, no-store");
+
+const membershipsPluginId = (config as Partial<typeof config>).membershipsPluginId ?? "";
+const view = await loadMembershipThanks({ locals: Astro.locals, url: Astro.url, request: Astro.request }, membershipsPluginId);
+const stylesheet = config.page?.stylesheet;
+const brand = config.page?.brand;
+const title = { cancelled: "Payment cancelled", closed: "Payment not completed", paid: "Thank you", waiting: "Thank you", later: "Thank you" }[view.state];
+---
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		{view.state === "waiting" && <meta http-equiv="refresh" content={`4; url=${view.refresh}`} />}
+		<title>{title}</title>
+		{stylesheet && <link rel="stylesheet" href={stylesheet} />}
+		<style>
+			body{margin:0;padding:2rem 1rem;background:#f7f6f1;color:#1b2b24;font:16px/1.5 system-ui,sans-serif}
+			main{max-width:34rem;margin:0 auto;background:#fff;border:1px solid #e3e3db;border-radius:14px;padding:1.5rem}
+			a{color:#24583b}
+		</style>
+	</head>
+	<body>
+		<main data-testid="membership-thanks" data-state={view.state}>
+			<h1>{title}</h1>
+			{view.state === "cancelled" && <p>Nothing was charged and your membership was not taken out. You can try again whenever you like.</p>}
+			{view.state === "closed" && <p>Your payment did not go through. If you were charged, contact us with the email address you used and we'll sort it out.</p>}
+			{view.state === "waiting" && (
+				<>
+					<p role="status">We're confirming your payment. This takes a few seconds and the page updates itself.</p>
+					<p><a href={view.refresh}>Check again</a></p>
+				</>
+			)}
+			{view.state === "paid" && (
+				<>
+					<p>Your {view.cycleYear} membership is paid. We're emailing you a confirmation.</p>
+					<p>Please bring a valid form of ID with you when you collect your membership card.</p>
+				</>
+			)}
+			{view.state === "later" && (
+				<>
+					<p>We email you a confirmation as soon as your payment is confirmed. Please bring a valid form of ID with you when you collect your membership card.</p>
+					<p>Nothing in your inbox? Check your spam folder, or contact us with the email address you used.</p>
+				</>
+			)}
+			<p><a href={brand?.href ?? "/"}>Back to {brand?.name ?? "the site"}</a></p>
+		</main>
+	</body>
+</html>

@@ -40,8 +40,8 @@ export interface EventsSuiteOptions {
 	vouchers?: SuiteCore | VouchersOptions;
 	/**
 	 * Club memberships (T189): the Memberships Pro core (its descriptor, or `{ pluginId }`). Optional. With it the
-	 * site's Stripe endpoint `/_semics/stripe` also hands Memberships the sessions it tagged `memberships`. The site's
-	 * own page calls its public routes (`public/options`, `public/apply`, `public/application`).
+	 * site's Stripe endpoint `/_semics/stripe` also hands Memberships the sessions it tagged `memberships`. It also
+	 * gets `<MembershipForm>` (posting to `/_memberships/apply`) and Stripe's return page `/_memberships/thanks`.
 	 */
 	memberships?: SuiteCore;
 }
@@ -99,6 +99,11 @@ export const VOUCHER_PAGES: ReadonlyArray<readonly [string, string]> = [
 	["/_vouchers/thanks", "VoucherThanks.astro"],
 	["/_vouchers/setup", "VouchersSetupPage.astro"],
 ];
+/** The membership pages (T189): applying and Stripe's return page. */
+export const MEMBERSHIP_PAGES: ReadonlyArray<readonly [string, string]> = [
+	["/_memberships/apply", "membership-endpoint"],
+	["/_memberships/thanks", "MembershipThanks.astro"],
+];
 /** What Events' checkout runs to hold a gift voucher (T166). */
 const VOUCHER_MODULE = "@semics-tech/emdash-events-suite/astro/lib/voucher";
 
@@ -146,6 +151,11 @@ export function suiteIntegration(
 						entrypoint: "@semics-tech/emdash-events-suite/astro/stripe-endpoint",
 						prerender: false,
 					});
+				}
+				if (ids.membershipsPluginId) {
+					for (const [pattern, entry] of MEMBERSHIP_PAGES) {
+						injectRoute({ pattern, entrypoint: `@semics-tech/emdash-events-suite/astro/${entry}`, prerender: false });
+					}
 				}
 				if (ids.vouchersPluginId) {
 					// T168: buying (<BuyVoucher> posts here), the voucher page, Stripe's return page, activity setup.

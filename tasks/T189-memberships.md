@@ -45,12 +45,18 @@ as an emdash module". A standalone Pro plugin like Vouchers (`semics-memberships
 - Tests: unit (form, prices, list, emails, Stripe form), host (apply → webhook → emails → admin; renewal against
   the list; mismatch; licence), build (budget, trust contract). Backend 39.3 of 100 KiB.
 
+## Done (milestone 2, 2027-01-02)
+
+- **Suite pages** (`docs/memberships.md`): `<MembershipForm>` (posts to `/_memberships/apply`, works without JavaScript,
+  shows the total, second person for couples) and `/_memberships/thanks`. A refusal names the fields and never puts what
+  was typed in the URL; the tab keeps the rest for the retry, but never dates of birth or licence details.
+- **`memberships-reconcile`**, daily 06:50 UTC: paid Stripe sessions with no paid application, or whose emails were not
+  queued, are one `memberships.reconcile_mismatch` error. Read-only.
+
 ## Not done
 
-- The site's page (the public form, `/_memberships/thanks`): next, in the suite (like `<BuyVoucher>`) or on the
-  site, once the package is released.
+- The LMSC page `/membership-renewal/` with its copy (discounts, clay card, members' gift): once the package is released.
 - Waiting on the club (#264): joining fee amount and who pays it (built: once per new member), family and pro-rata
   prices, couples renewing together, both disciplines at once, approval before payment for new members.
 - Publishing: `memberships-pro` is not yet in `pro-release.yml` or `npm-trust.mjs` (first publish needs the npm
   trusted-publisher bootstrap, Oli's).
-- No daily reconcile of paid Stripe sessions against applications (Vouchers has one).
