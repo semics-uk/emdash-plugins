@@ -17,7 +17,8 @@ test("R65 the three products are publishable and share one 1.0.0 release-candida
 		assert.notEqual(pkg.private, true, `${pkg.name} is still private`);
 		return pkg.version;
 	});
-	assert.match(versions[0], /^1\.0\.0-rc\.\d+$/);
+	// 1.0.0-rc.N while Changesets is in pre mode; 1.0.0 once the version PR that leaves it is merged.
+	assert.match(versions[0], /^1\.0\.0(-rc\.\d+)?$/);
 	assert.deepEqual(new Set(versions).size, 1, `versions differ: ${versions}`);
 	assert.equal(read("packages/shared/package.json").private, true, "the shared library is never published");
 });
@@ -29,17 +30,23 @@ test("R65 Changesets versions the three products together", () => {
 	assert.deepEqual(fixed, [names]);
 });
 
-test("R65 Changesets is in rc pre mode", () => {
-	assert.ok(existsSync(join(root, ".changeset/pre.json")));
+// `mode: "exit"` is the step between `changeset pre exit` and the merged 1.0.0 version PR, which deletes pre.json.
+test("R65 Changesets is in rc pre mode, leaving it, or out of it for 1.0.0", () => {
+	if (!existsSync(join(root, ".changeset/pre.json"))) {
+		assert.ok(!existsSync(join(root, ".changeset/pre")), "pre/ outlived pre.json");
+		assert.match(read("packages/events/package.json").version, /^1\.0\.0$|^1\.\d+\.\d+$/);
+		return;
+	}
 	const pre = read(".changeset/pre.json");
-	assert.equal(pre.mode, "pre");
+	assert.ok(["pre", "exit"].includes(pre.mode), `pre mode ${pre.mode}`);
 	assert.equal(pre.tag, "rc");
 });
 
 // T123: Changesets CLI 3 keeps pre mode as `{ mode, tag }` (what `changeset pre enter rc` writes) and moves the
 // changesets a pre-release consumed into .changeset/pre/. The 2.x shape (initialVersions, changesets) is
 // migrated away by CLI 3 on first read, so it must not come back; the release action must read this layout.
-test("T123 the rc pre-mode layout is Changesets 3's, with the rc.0 changesets consumed in .changeset/pre/", async () => {
+test("T123 the rc pre-mode layout is Changesets 3's, with the rc.0 changesets consumed in .changeset/pre/", async (t) => {
+	if (!existsSync(join(root, ".changeset/pre.json"))) return t.skip("pre mode was left at 1.0.0");
 	const cli = JSON.parse(readFileSync(join(root, "node_modules/@changesets/cli/package.json"), "utf8"));
 	assert.ok(Number(cli.version.split(".")[0]) >= 3, `@changesets/cli ${cli.version}`);
 	assert.deepEqual(Object.keys(read(".changeset/pre.json")).sort(), ["mode", "tag"]);
