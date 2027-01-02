@@ -67,6 +67,14 @@ Aimee: **no brand yet.** Not worth it until the README and registry listing exis
 | M3  | 4 Jan  | One EmDash community post (Oli's yes)                            | referrers from discord.com or github.com/emdash-cms; stars | ≥ 10 unique visitors from it, +3 stars |
 | M4  | 11 Jan | WordPress → EmDash events page                                   | search rank later                   | live                                       |
 
+### Update, 2 Jan 2027: this is now the lead project
+
+- emdash-plugins gets most of the marketing time for four weeks. Target by 30 Jan: 30 unique visitors in a 14-day window, and 3 new stars or outside issues across the OSS projects.
+- The EmDash repo has about 15,000 stars, not the 6,000 quoted above.
+- **M3 changes.** EmDash's [AI usage policy](https://github.com/emdash-cms/emdash/blob/main/AI_POLICY.md) bars AI agents from commenting on issues or Discussions, and from looking for contribution opportunities. This chat will not do either. It may help draft an opening Discussion post, which Oli would review, edit, disclose and post himself.
+- Plugin posts in Show and tell mostly get 1 to 4 upvotes. The best recent one got 11. Expect a few visitors, not a launch.
+- So the main work is what we control: the WordPress events migration page, docs and the registry listing.
+
 ### The decision on 18 Jan
 
 Signs of traction (any two): 5 or more stars; an outside issue, discussion or PR; a public site or repo other than ours depending on a `@semics-tech/emdash-*` package; quiet-week downloads above 150 for `emdash-events` that aren't ours.
