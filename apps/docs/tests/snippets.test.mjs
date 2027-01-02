@@ -7,7 +7,8 @@
 //   json        parsed; a seed file (it has `collections`) must pass EmDash's own `validateSeed`.
 //   sh          each command is checked: a package to install must exist, a script must be one the
 //               package defines, an environment variable must be one EmDash reads; `emdash secrets
-//               generate` runs.
+//               generate` runs; `wp eval-file` must name a file the page tells the reader to save.
+//   php         syntax-checked with `php -l` (skipped where PHP is missing, except in CI).
 //   text        prose in a box (paths, sample output): not code, nothing to run.
 //
 // The protocol page's grammar and schema boxes are covered by docs/protocol/vectors.test.mjs.
@@ -95,6 +96,11 @@ function checkShell(text, src) {
 				problems.push(`emdash has no ${words[2]}`);
 			continue;
 		}
+		if (words[0] === "wp" && words[1] === "eval-file") {
+			if (!readFileSync(join(repoRoot, src), "utf8").includes(`\`${words[2]}\``))
+				problems.push(`${words[2]} is not a file this page describes`);
+			continue;
+		}
 		let args = words;
 		if (args[0] === "corepack") args = ["pnpm", ...args.slice(2)];
 		if (args[0] === "npx" && args[1] === "emdash-plugin") {
@@ -171,7 +177,7 @@ async function checkAstro(text) {
 	return problems;
 }
 
-const RUNNABLE = new Set(["js", "ts", "astro", "json", "sh", "text"]);
+const RUNNABLE = new Set(["js", "ts", "astro", "json", "sh", "php", "text"]);
 
 test("every docs file has snippets, and every snippet is labelled with a language this test runs", () => {
 	const unlabelled = [];
@@ -201,7 +207,7 @@ test("every snippet runs", async (t) => {
 			const where = `${src}:${block.line}`;
 			const name = `${relative(repoRoot, join(repoRoot, src)).replace(/[^\w]+/g, "-")}-${block.line}`;
 			n++;
-			await t.test(`${where} (${block.lang})`, async () => {
+			await t.test(`${where} (${block.lang})`, async (st) => {
 				if (block.lang === "js" || block.lang === "ts") {
 					const { mod, injected } = await runModule(block.text, name, block.lang);
 					assert.ok(mod, where);
@@ -220,6 +226,10 @@ test("every snippet runs", async (t) => {
 					}
 				} else if (block.lang === "sh") {
 					assert.deepEqual(checkShell(block.text, src), [], where);
+				} else if (block.lang === "php") {
+					const lint = spawnSync("php", ["-l"], { input: block.text, encoding: "utf8" });
+					if (lint.error?.code === "ENOENT" && !process.env.CI) return st.skip("PHP is not installed");
+					assert.equal(lint.status, 0, `${where}: ${lint.error?.message ?? lint.stdout + lint.stderr}`);
 				}
 			});
 		}
