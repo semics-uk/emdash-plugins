@@ -10,4 +10,6 @@ declare module "virtual:semics-events-suite/config" {
 	export const vouchersPluginId: string | undefined;
 	/** "Book with this voucher" (T171); only exported with `eventsSuite({ vouchers: { core, book } })`. */
 	export const voucherBook: { listPath: string } | undefined;
+	/** The Memberships core's plugin id (T189); only exported with `eventsSuite({ memberships })`. */
+	export const membershipsPluginId: string | undefined;
 }

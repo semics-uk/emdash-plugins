@@ -82,6 +82,13 @@ export const saveBuyKept = (storage: Stored, fields: Iterable<KeptField>, now: n
 export const takeBuyKept = (storage: Stored, search: URLSearchParams, now: number, fromHistory = false) =>
 	takeAs(storage, BUY_KEPT_KEY, !!search.get("voucher_error") && !fromHistory, now);
 
+/** T189: `<MembershipForm>`'s one form per page (the page leaves out dates of birth and licence details). */
+export const MEMBERSHIP_KEPT_KEY = "semics-membership";
+export const saveMembershipKept = (storage: Stored, fields: Iterable<KeptField>, now: number) =>
+	saveAs(storage, MEMBERSHIP_KEPT_KEY, fields, now);
+export const takeMembershipKept = (storage: Stored, search: URLSearchParams, now: number, fromHistory = false) =>
+	takeAs(storage, MEMBERSHIP_KEPT_KEY, !!search.get("membership_error") && !fromHistory, now);
+
 function takeAs(storage: Stored, key: string, refused: boolean, now: number) {
 	try {
 		const raw = storage.getItem(key);

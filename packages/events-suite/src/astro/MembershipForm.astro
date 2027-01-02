@@ -1,0 +1,196 @@
+---
+// <MembershipForm /> (T189, lmsc-site #264): the membership application and renewal form, for any page of the site. It
+// offers what Memberships' settings allow (`public/options`) and posts to `/_memberships/apply`, which sends the applicant
+// to Stripe. Works without JavaScript (every field shows; the script hides what does not apply and keeps the total).
+// Props: `returnTo` (where a refusal comes back, default this page). Theming: --membership-accent, --membership-action-bg,
+// --membership-action-fg and --events-border, as <BuyVoucher>.
+import * as config from "virtual:semics-events-suite/config";
+
+import { formatMinor } from "./lib/buy";
+import { loadMembershipOptions, MEMBERSHIP_FORM_ID, MEMBERSHIP_PATH, membershipMessage, readMembershipState } from "./lib/membership";
+
+interface Props {
+	returnTo?: string;
+}
+
+const membershipsPluginId = (config as Partial<typeof config>).membershipsPluginId ?? "";
+const { returnTo = Astro.url.pathname } = Astro.props;
+const options = membershipsPluginId
+	? await loadMembershipOptions({ locals: Astro.locals, url: Astro.url, request: Astro.request }, membershipsPluginId)
+	: null;
+const state = readMembershipState(Astro.url);
+const id = MEMBERSHIP_FORM_ID;
+const currency = options?.currency ?? "GBP";
+const money = (minor: number) => formatMinor(minor, currency).replace(/\.00$/, "");
+const invalid = (f: string) => (state?.fields.includes(f) ? "true" : undefined);
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const today = new Date().toISOString().slice(0, 10);
+const couple = options?.options.find((o) => o.applicants > 1);
+const people = [
+	{ prefix: "", title: "Your details", first: true },
+	...(couple ? [{ prefix: "second.", title: "Second person's details", first: false }] : []),
+];
+---
+<section class="semics-membership" data-testid="membership-section">
+	{!options ? (
+		<p data-testid="membership-closed">Memberships can't be bought online right now. Please contact the club.</p>
+	) : (
+		<form id={id} method="post" action={MEMBERSHIP_PATH} data-testid="membership-form">
+			<input type="hidden" name="returnTo" value={returnTo} />
+			{state && <p class="alert" role="alert" data-testid="membership-error">{membershipMessage(state)}</p>}
+			<p>Membership runs from {day(options.cycleStart)} to {day(options.cycleEnd)}.</p>
+
+			<fieldset>
+				<legend>Membership category</legend>
+				<div class="choices">
+					{options.categories.map((c) => (
+						<label class="choice"><input type="radio" name="category" value={c} required aria-invalid={invalid("category")} /><strong>{c}</strong></label>
+					))}
+				</div>
+			</fieldset>
+
+			<fieldset>
+				<legend>Membership option</legend>
+				<div class="choices">
+					{options.options.map((o) => (
+						<label class="choice">
+							<input type="radio" name="option" value={o.id} required aria-invalid={invalid("option")} data-total={money(o.priceMinor + o.joiningFeeMinor)} data-people={o.applicants} data-number={o.needsMemberNumber ? "yes" : undefined} />
+							<strong>{o.label}: {money(o.priceMinor)}</strong>
+							{o.joiningFeeMinor > 0 && <small>plus {money(o.joiningFeeMinor)} joining fee</small>}
+							{o.needsMemberNumber && <small>For continuous members only</small>}
+						</label>
+					))}
+				</div>
+			</fieldset>
+
+			<div data-when="number">
+				<label for={`${id}-number`}>Membership number <small>(needed for a renewal)</small></label>
+				<input id={`${id}-number`} name="memberNumber" maxlength="20" autocomplete="off" aria-invalid={invalid("memberNumber")} />
+			</div>
+
+			{people.map(({ prefix, title, first }) => {
+				const at = (f: string) => `${id}-${first ? "" : "second-"}${f}`;
+				const name = (f: string) => `${prefix}${f}`;
+				const auto = (v: string) => (first ? v : "off");
+				return (
+					<fieldset data-when={first ? undefined : "couple"}>
+						<legend>{title}{!first && <small> (couples membership only)</small>}</legend>
+						<div class="two">
+							<div><label for={at("name")}>Full name</label><input id={at("name")} name={name("fullName")} maxlength="120" required={first} data-need autocomplete={auto("name")} aria-invalid={invalid(name("fullName"))} /></div>
+							<div><label for={at("dob")}>Date of birth</label><input id={at("dob")} name={name("dateOfBirth")} type="date" max={today} required={first} data-need data-private autocomplete={auto("bday")} aria-invalid={invalid(name("dateOfBirth"))} /></div>
+							<div><label for={at("phone")}>Telephone</label><input id={at("phone")} name={name("phone")} type="tel" maxlength="20" required={first} data-need autocomplete={auto("tel")} aria-invalid={invalid(name("phone"))} /></div>
+							<div><label for={at("email")}>Email</label><input id={at("email")} name={name("email")} type="email" maxlength="254" required={first} data-need autocomplete={auto("email")} aria-invalid={invalid(name("email"))} /></div>
+						</div>
+						<label for={at("address")}>Home address{!first && <small> (if different)</small>}</label>
+						<textarea id={at("address")} name={name("address")} rows="3" maxlength="300" required={first} autocomplete={auto("street-address")} aria-invalid={invalid(name("address"))}></textarea>
+						<div class="two">
+							<div><label for={at("postcode")}>Postcode{!first && <small> (if different)</small>}</label><input id={at("postcode")} name={name("postcode")} maxlength="10" required={first} autocomplete={auto("postal-code")} aria-invalid={invalid(name("postcode"))} /></div>
+							<div>
+								<label for={at("licence")}>Licence type</label>
+								<select id={at("licence")} name={name("licenceType")} required={first} data-need data-licence aria-invalid={invalid(name("licenceType"))}>
+									<option value="">Choose one</option>
+									{options.licenceTypes.map((l) => <option value={l.id}>{l.label}</option>)}
+								</select>
+							</div>
+						</div>
+						<div class="two" data-licence-details>
+							<div><label for={at("licence-number")}>Licence number <small>(unless none)</small></label><input id={at("licence-number")} name={name("licenceNumber")} maxlength="30" data-private autocomplete="off" aria-invalid={invalid(name("licenceNumber"))} /></div>
+							<div><label for={at("licence-expiry")}>Licence expiry date <small>(unless none)</small></label><input id={at("licence-expiry")} name={name("licenceExpiry")} type="date" min={today} data-private autocomplete="off" aria-invalid={invalid(name("licenceExpiry"))} /></div>
+						</div>
+					</fieldset>
+				);
+			})}
+
+			<label class="tick"><input type="checkbox" name="idAcknowledged" value="yes" required aria-invalid={invalid("idAcknowledged")} /> <span>{options.idAcknowledgement}</span></label>
+			{options.turnstileSiteKey && <div class="cf-turnstile" data-sitekey={options.turnstileSiteKey}></div>}
+			<p class="total" aria-live="polite" data-testid="membership-total" hidden>Total to pay: <strong data-total-out></strong></p>
+			<button type="submit">Continue to secure payment</button>
+			<p class="help">You pay on Stripe's secure page and we email you a confirmation.</p>
+		</form>
+	)}
+</section>
+{options?.turnstileSiteKey && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+
+<script>
+	import { applyFields, fromHistory, saveMembershipKept, takeMembershipKept } from "./lib/keep-form";
+	// Progressive: hides what does not apply (and leaves it out of the post), and shows the total. The server works the
+	// price out again.
+	const form = document.querySelector<HTMLFormElement>("form[data-testid=membership-form]");
+	if (form) {
+		type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+		const controls = (el: Element) => el.querySelectorAll<Control>("input,select,textarea");
+		const show = (el: HTMLElement | null, on: boolean) => {
+			if (!el) return;
+			el.hidden = !on;
+			for (const c of controls(el)) c.disabled = !on;
+		};
+		const update = () => {
+			const chosen = form.querySelector<HTMLInputElement>("input[name=option]:checked");
+			const number = form.querySelector<HTMLElement>("[data-when=number]");
+			show(number, chosen?.dataset.number === "yes");
+			if (number) for (const c of controls(number)) c.required = !c.disabled;
+			const second = form.querySelector<HTMLElement>("[data-when=couple]");
+			const couple = Number(chosen?.dataset.people ?? 1) > 1;
+			show(second, couple);
+			if (second) for (const c of second.querySelectorAll<Control>("[data-need]")) c.required = couple;
+			for (const select of form.querySelectorAll<HTMLSelectElement>("[data-licence]")) {
+				const details = select.closest("fieldset")?.querySelector<HTMLElement>("[data-licence-details]") ?? null;
+				const on = !select.disabled && select.value !== "" && select.value !== "none";
+				show(details, on);
+				if (details) for (const c of controls(details)) c.required = on;
+			}
+			const total = form.querySelector<HTMLElement>(".total");
+			const out = form.querySelector<HTMLElement>("[data-total-out]");
+			if (total && out) {
+				total.hidden = !chosen;
+				out.textContent = chosen?.dataset.total ?? "";
+			}
+		};
+		form.addEventListener("change", update);
+		// A refusal comes back empty (nothing typed goes in the URL): this tab keeps the fields and puts them back once.
+		// Dates of birth and licence details are never kept.
+		const fields = () =>
+			[...form.elements].filter((e) => !(e as HTMLElement).hasAttribute("data-private")) as unknown as HTMLInputElement[];
+		form.addEventListener("submit", () => {
+			try {
+				saveMembershipKept(sessionStorage, fields().filter((f) => !f.disabled), Date.now());
+			} catch {
+				// Storage is blocked: the form comes back empty after a refusal.
+			}
+		});
+		try {
+			const kept = takeMembershipKept(sessionStorage, new URL(location.href).searchParams, Date.now(), fromHistory());
+			if (kept) applyFields(fields(), kept);
+		} catch {
+			// Storage is blocked: the form stays as the page drew it.
+		}
+		update();
+	}
+</script>
+
+<style>
+	.semics-membership{--ink:#1b2b24;--muted:#5c6761;--accent:var(--membership-accent,#234b38);--field-line:var(--events-border,#6b6b6b);color:var(--ink);font:inherit;container:semics-membership/inline-size}
+	form{background:#fff;border:1px solid #e3e3db;border-radius:18px;padding:clamp(1.1rem,3vw,2.3rem)}
+	fieldset{border:0;border-top:1px solid #e8e9e2;margin:1.6rem 0 0;padding:1.2rem 0 0;min-width:0}
+	legend{font-size:1.2rem;font-weight:700;padding:0;float:left;width:100%;margin-bottom:.6rem}
+	legend+*{clear:both}
+	label{display:block;font-weight:650;margin:.9rem 0 .4rem}
+	small,.help{color:var(--muted);font-weight:400;font-size:.86rem}
+	input:not([type=radio]):not([type=checkbox]),select,textarea{box-sizing:border-box;width:100%;min-height:44px;padding:.7rem .9rem;border:1px solid var(--field-line);border-radius:9px;background:#fff;color:var(--ink);font:inherit}
+	[aria-invalid=true]{border-color:#a03c2d!important;outline:1px solid #a03c2d}
+	:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+	input[type=radio],input[type=checkbox]{accent-color:var(--accent)}
+	.choices{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+	.choice{border:2px solid #e1e5de;border-radius:12px;padding:.9rem 1rem;margin:0;cursor:pointer;font-weight:400}
+	.choice input{margin:0 .45rem 0 0}
+	.choice:has(input:checked){border-color:var(--accent);background:#f1f7f0}
+	.choice small{display:block;margin-top:.25rem}
+	.two{display:grid;gap:0 1rem}
+	.tick{display:flex;gap:.7rem;align-items:start;font-weight:400;border-top:1px solid #e8e9e2;margin-top:1.6rem;padding-top:1.2rem}
+	.tick input{margin-top:.3rem;flex:none}
+	.alert{background:#fbeceb;border-left:4px solid #a03c2d;padding:.8rem 1rem;border-radius:5px}
+	.total{font-size:1.2rem;margin:1.2rem 0 0}
+	button{width:100%;min-height:48px;margin-top:1rem;padding:.9rem 1rem;border:0;border-radius:10px;background:var(--membership-action-bg,var(--accent));color:var(--membership-action-fg,#fff);font:inherit;font-weight:700;cursor:pointer}
+	[hidden]{display:none!important}
+	@container semics-membership (min-width:36rem){.two{grid-template-columns:1fr 1fr}}
+</style>

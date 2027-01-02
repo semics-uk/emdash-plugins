@@ -21,6 +21,9 @@
 		"./astro/VoucherPage.astro": "./src/astro/VoucherPage.astro",
 		"./astro/VoucherThanks.astro": "./src/astro/VoucherThanks.astro",
 		"./astro/VouchersSetupPage.astro": "./src/astro/VouchersSetupPage.astro",
+		"./astro/MembershipForm.astro": "./src/astro/MembershipForm.astro",
+		"./astro/MembershipThanks.astro": "./src/astro/MembershipThanks.astro",
+		"./astro/membership-endpoint": "./src/astro/membership-endpoint.ts",
 		"./astro/buy-endpoint": "./src/astro/buy-endpoint.ts",
 		"./astro/lib/*": "./src/astro/lib/*.ts"
 	},

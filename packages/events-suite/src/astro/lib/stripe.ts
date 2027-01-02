@@ -3,8 +3,9 @@
  * and one signing secret per site, while Events Pro and Vouchers each take their own Checkout payments. This
  * endpoint verifies nothing itself: it reads `data.object.metadata.plugin` from the raw body and hands the raw
  * body and the `stripe-signature` header, in process, to that plugin's `webhooks/stripe`. `vouchers` goes to
- * Vouchers when the site has it; anything else, including old sessions with no tag, goes to Events. Each plugin
- * verifies the signature with the same webhook secret, so a forged tag reaches only a plugin that rejects it.
+ * Vouchers and `memberships` to Memberships (T189) when the site has them; anything else, including old sessions
+ * with no tag, goes to Events. Each plugin verifies the signature with the same webhook secret, so a forged tag
+ * reaches only a plugin that rejects it.
  * Events' own `webhooks/stripe` endpoint keeps working for sites that point Stripe straight at it.
  *
  * Stripe is not a browser: no cookies, no Origin check. Web APIs only, no `@semics-tech/shared` (R35).
@@ -16,6 +17,8 @@ export interface StripeRouteIds {
 	eventsPluginId: string;
 	/** Absent when the site has no Vouchers core: every delivery goes to Events. */
 	vouchersPluginId?: string;
+	/** T189: absent when the site has no Memberships core. */
+	membershipsPluginId?: string;
 }
 
 export interface StripeEndpointContext {
@@ -34,6 +37,7 @@ export function targetOf(raw: string, ids: StripeRouteIds): string {
 		const tag = (JSON.parse(raw) as { data?: { object?: { metadata?: { plugin?: unknown } } } })?.data?.object?.metadata
 			?.plugin;
 		if (tag === "vouchers" && ids.vouchersPluginId) return ids.vouchersPluginId;
+		if (tag === "memberships" && ids.membershipsPluginId) return ids.membershipsPluginId;
 	} catch {
 		// Not JSON: Events answers it (with its own refusal).
 	}

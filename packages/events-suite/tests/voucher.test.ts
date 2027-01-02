@@ -233,7 +233,10 @@ describe("T166 R16 POST /_semics/stripe: one Stripe endpoint for the site (T163 
 		success: true,
 		data: { status, headers: { "content-type": "application/json" }, body: { kind: "text", value } },
 	});
-	const route = async (body: string, ids: { eventsPluginId: string; vouchersPluginId?: string } = IDS) => {
+	const route = async (
+		body: string,
+		ids: { eventsPluginId: string; vouchersPluginId?: string; membershipsPluginId?: string } = IDS,
+	) => {
 		const seen: Array<{ id: string; path: string; body: string; signature: string | null }> = [];
 		const handler = async (id: string, _m: string, path: string, request: Request) => {
 			seen.push({ id, path, body: await request.text(), signature: request.headers.get("stripe-signature") });
@@ -253,6 +256,16 @@ describe("T166 R16 POST /_semics/stripe: one Stripe endpoint for the site (T163 
 		expect(seen).toEqual([{ id: VOUCHERS, path: "webhooks/stripe", body, signature: "t=1,v1=abc" }]);
 		// A forged tag reaches only a plugin that verifies the signature itself, and rejects it.
 		expect(response.status).toBe(400);
+	});
+
+	it("T189 a session tagged plugin=memberships goes to Memberships when the site has it, else to Events", async () => {
+		const MEMBERSHIPS = "semics-memberships";
+		const body = event({ plugin: "memberships", application: "ma_1" });
+		const ids = { ...IDS, membershipsPluginId: MEMBERSHIPS };
+		expect((await route(body, ids)).seen.map((s) => [s.id, s.path])).toEqual([[MEMBERSHIPS, "webhooks/stripe"]]);
+		expect((await route(body)).seen.map((s) => s.id)).toEqual([EVENTS]);
+		// Vouchers' sessions still reach Vouchers on a site with both.
+		expect((await route(event({ plugin: "vouchers" }), ids)).seen.map((s) => s.id)).toEqual([VOUCHERS]);
 	});
 
 	it("R16 untagged (old sessions), events-tagged and unknown tags go to Events", async () => {
