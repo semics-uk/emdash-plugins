@@ -24,7 +24,8 @@ Then add the plugin and its integration to `astro.config.mjs`. The [install guid
 2. [Configure](apps/docs/pages/configure.md): secrets, email, site URL, Turnstile, proxy headers
 3. Guides: [Events](apps/docs/pages/events.md), [E-sign](apps/docs/pages/esign.md), [waivers](apps/docs/pages/waivers.md)
 4. [Pages and components](apps/docs/pages/site-pages.md)
-5. Before going live: [Data and retention](apps/docs/pages/privacy.md), [Troubleshooting](apps/docs/pages/troubleshooting.md)
+5. Moving from WordPress: [The Events Calendar to EmDash](apps/docs/pages/wordpress-events.md)
+6. Before going live: [Data and retention](apps/docs/pages/privacy.md), [Troubleshooting](apps/docs/pages/troubleshooting.md)
 
 Requirements: EmDash 1.2 on Astro with a sandbox runner, and Node 24.15 or newer for local builds.
 

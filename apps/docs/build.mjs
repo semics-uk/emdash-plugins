@@ -23,6 +23,7 @@ export const PAGES = [
 	{ src: "apps/docs/pages/install.md", out: "install.html", nav: "Install" },
 	{ src: "apps/docs/pages/configure.md", out: "configure.html", nav: "Configure" },
 	{ src: "apps/docs/pages/events.md", out: "events.html", nav: "Events guide" },
+	{ src: "apps/docs/pages/wordpress-events.md", out: "wordpress-events.html", nav: "Move from WordPress" },
 	{ src: "apps/docs/pages/payments.md", out: "payments.html", nav: "Paid tickets (Pro)" },
 	{ src: "apps/docs/pages/esign.md", out: "esign.html", nav: "E-sign guide" },
 	{ src: "apps/docs/pages/waivers.md", out: "waivers.html", nav: "Waivers (suite)" },
